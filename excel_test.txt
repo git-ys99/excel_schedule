@@ -1,0 +1,58 @@
+Sub MakeBooksBy5()
+
+    Dim srcWB As Workbook: Set srcWB = ThisWorkbook
+    Dim tSheet As Worksheet: Set tSheet = srcWB.Worksheets("テンプレート")
+    Dim workSheets As Collection: Set workSheets = New Collection
+
+    Dim k As Variant
+    Dim copiedWS As Worksheet
+    Dim count As Long: count = 0
+
+    For Each k In dDict.Keys
+
+        'テンプレートを複製（テンプレは絶対に動かさない）
+        tSheet.Copy After:=srcWB.Sheets(srcWB.Sheets.Count)
+        Set copiedWS = ActiveSheet
+        copiedWS.Name = CStr(k)
+
+        '値を入れる
+        WriteValues copiedWS, dDict(k)
+
+        '作業中シートを管理リストへ
+        workSheets.Add copiedWS
+        count = count + 1
+
+        '5枚たまったら新ブックへ移動
+        If count = 5 Then
+            MoveToNewBook workSheets
+            count = 0
+            Set workSheets = New Collection
+        End If
+
+    Next k
+
+    '最後に余りがあれば移動
+    If workSheets.Count > 0 Then
+        MoveToNewBook workSheets
+    End If
+
+End Sub
+
+Sub MoveToNewBook(col As Collection)
+    Dim newWB As Workbook
+    Dim ws As Worksheet
+
+    Set newWB = Workbooks.Add
+
+    '不要なSheet1削除
+    Application.DisplayAlerts = False
+    newWB.Sheets(1).Delete
+    Application.DisplayAlerts = True
+
+    '順番に移動
+    For Each ws In col
+        ws.Move After:=newWB.Sheets(newWB.Sheets.Count)
+    Next ws
+End Sub
+
+
